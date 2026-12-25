@@ -24,3 +24,4 @@ freeline.state
 .idea/
 *.swp
 .DS_Store
+core/smoke_test
