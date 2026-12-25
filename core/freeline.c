@@ -363,15 +363,36 @@ freeline_check(const char *selector, uint64_t token_cost)
 
     uint64_t now = now_wall_ns();
 
+    /* Selector forms:
+     *   "provider:name"          → any key under that provider
+     *   "class:N"                → any key under any provider in class N
+     *   "key:provider/keylabel"  → exact (provider, key) pin (used for per-model)
+     *   "name"                   → same as "provider:name" (sugar)
+     */
     int pin_provider = 1;
+    int pin_key = 0;
     uint32_t target_class = 0;
     const char *target_name = selector;
+    const char *target_key  = NULL;
 
     if (strncmp(selector, "provider:", 9) == 0) {
         target_name = selector + 9;
     } else if (strncmp(selector, "class:", 6) == 0) {
         pin_provider = 0;
         target_class = (uint32_t)atoi(selector + 6);
+    } else if (strncmp(selector, "key:", 4) == 0) {
+        pin_key = 1;
+        target_name = selector + 4;
+        const char *slash = strchr(target_name, '/');
+        if (slash) {
+            static char prov_buf[FREELINE_NAME_LEN];
+            size_t n = (size_t)(slash - target_name);
+            if (n >= FREELINE_NAME_LEN) n = FREELINE_NAME_LEN - 1;
+            memcpy(prov_buf, target_name, n);
+            prov_buf[n] = '\0';
+            target_name = prov_buf;
+            target_key  = slash + 1;
+        }
     }
 
     uint64_t best_wait = (uint64_t)-1;
@@ -380,7 +401,7 @@ freeline_check(const char *selector, uint64_t token_cost)
     for (uint32_t pi = 0; pi < g_state->num_providers; pi++) {
         freeline_provider_t *p = &g_state->providers[pi];
 
-        if (pin_provider) {
+        if (pin_key || pin_provider) {
             if (strncmp(p->name, target_name, FREELINE_NAME_LEN) != 0) continue;
         } else {
             if (p->equiv_class != target_class) continue;
@@ -388,6 +409,8 @@ freeline_check(const char *selector, uint64_t token_cost)
 
         for (uint32_t ki = 0; ki < p->num_keys; ki++) {
             freeline_key_state_t *k = &p->keys[ki];
+            if (pin_key && target_key && strncmp(k->label, target_key, FREELINE_NAME_LEN) != 0)
+                continue;
             refill_all(k, now);
 
             if (key_has_budget(k, token_cost, now)) {

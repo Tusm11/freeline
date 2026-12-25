@@ -65,7 +65,9 @@ The split isn't gratuitous or thankful, the quota engine runs on every request a
 
 ## Install & run
 
-Requires: Linux / WSL / macOS, Python 3.10+, a C compiler.
+Requires Python 3.10+ and a C compiler. Works on Linux, macOS, WSL, and Windows native.
+
+### Linux / macOS / WSL
 
 ```sh
 # Build the C core
@@ -86,6 +88,25 @@ freeline providers
 # Start the proxy
 freeline proxy
 # freeline proxy listening on http://127.0.0.1:8080
+```
+
+### Windows (native, no WSL)
+
+Needs Visual Studio Build Tools 2022 (free) with the "Desktop development with C++" workload for `cl.exe` and `nmake`.
+
+```cmd
+REM Open the "Developer Command Prompt for VS 2022" (or run vcvars64.bat first)
+cd D:\freeline\core
+nmake /f nmake.mak
+
+REM Install the Python side (any shell works)
+pip install -e D:\freeline\python
+
+REM Set at least one provider key
+set GROQ_API_KEY=gsk_...
+
+freeline providers
+freeline proxy
 ```
 
 Then point any OpenAI-SDK client at freeline instead of OpenAI:

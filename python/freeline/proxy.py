@@ -39,17 +39,34 @@ def _estimate_tokens(body: dict) -> int:
 
 
 def _pick_selector(body: dict) -> str:
-    """Routing rules:
-       - explicit `x-freeline-provider` field → pin to that provider
-       - `model` prefix like 'class:chat-fast' → class routing
-       - otherwise → class:1 (chat-fast default)
+    """Routing rules, in priority order:
+       1. explicit `x-freeline-provider` field → pin to that provider's default bucket
+       2. `model` starts with an explicit selector prefix → pass through
+       3. `model` matches a known (provider, model) entry → pin to that bucket
+       4. unknown model → use the "default" bucket of a class-1 provider
+       5. nothing matches → generic class:1 (C-core picks first available key)
+
+    Case 4 is the subtle one: without it, a request for an unknown model would
+    fall into `class:1` and the C-core would pick whatever model-specific
+    bucket happened to be first in iteration — wrong, because those buckets
+    exist to track specific models. The "default" bucket is where unknown
+    models should land.
     """
     pin = body.pop("x-freeline-provider", None)
     if pin:
-        return f"provider:{pin}"
+        return f"key:{pin}/default"
     model = body.get("model", "")
-    if model.startswith("class:"):
+    if model.startswith("class:") or model.startswith("provider:") or model.startswith("key:"):
         return model
+    # Per-model: find a provider that declares this model explicitly.
+    for pc in _PROVIDERS.values():
+        if model and model in pc.models:
+            return f"key:{pc.name}/{model}"
+    # Unknown model: route to the default bucket of the first class-1 provider
+    # that has one.
+    for pc in _PROVIDERS.values():
+        if pc.equiv_class == 1 and pc.limits:
+            return f"key:{pc.name}/default"
     return "class:1"
 
 
@@ -62,6 +79,11 @@ def _forward(pc: ProviderConfig, body: dict) -> tuple[int, dict]:
         headers={
             "Authorization": f"Bearer {pc.api_key}",
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            # Default urllib UA ("Python-urllib/X.Y") trips Cloudflare bot
+            # heuristics at some providers (observed as error 1010 from Groq).
+            # A plain explicit UA naming freeline satisfies them.
+            "User-Agent": "freeline/0.1 (https://github.com/Tusm11/freeline)",
         },
         method="POST",
     )

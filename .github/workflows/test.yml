@@ -1,0 +1,75 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  posix:
+    name: C core + Python (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build C core
+        working-directory: core
+        run: make
+      - name: Run C smoke test
+        working-directory: core
+        run: ./smoke_test
+      - name: Install Python package
+        run: pip install -e ./python pyyaml rich
+      - name: Python smoke test
+        run: |
+          python -c "
+          from freeline import Gateway, WindowKind
+          import tempfile, os
+          f = tempfile.NamedTemporaryFile(delete=False); f.close()
+          gw = Gateway(f.name)
+          gw.register_provider('test', equiv_class=1)
+          gw.register_key('test', 'main', 'fake', caps={WindowKind.RPM: 5, WindowKind.TPM: 1000})
+          d = gw.check('test', token_cost=10); assert d.ok
+          gw.commit(d, actual_tokens=8, http_status=200)
+          assert gw.snapshot()['providers'][0]['keys'][0]['total_requests'] == 1
+          gw.close(); os.unlink(f.name); print('OK')
+          "
+
+  windows:
+    name: C core + Python (windows-msvc)
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Build C core (MSVC)
+        working-directory: core
+        shell: cmd
+        run: nmake /f nmake.mak
+      - name: Run C smoke test
+        working-directory: core
+        shell: cmd
+        run: smoke_test.exe
+      - name: Install Python package
+        shell: cmd
+        run: pip install -e .\python pyyaml rich
+      - name: Python smoke test
+        shell: cmd
+        run: python -c "from freeline import Gateway, WindowKind; import tempfile, os; f = tempfile.NamedTemporaryFile(delete=False); f.close(); gw = Gateway(f.name); gw.register_provider('test', equiv_class=1); gw.register_key('test', 'main', 'fake', caps={WindowKind.RPM: 5, WindowKind.TPM: 1000}); d = gw.check('test', token_cost=10); assert d.ok; gw.commit(d, actual_tokens=8, http_status=200); assert gw.snapshot()['providers'][0]['keys'][0]['total_requests'] == 1; gw.close(); os.unlink(f.name); print('OK')"

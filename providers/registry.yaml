@@ -1,57 +1,89 @@
-# freeline default provider registry.
+# freeline provider registry.
 #
-# Limits here are the FREE-TIER limits as published by each provider.
-# These change — the 429-feedback loop will self-correct if they drift downward, but update this file when you hit new 429s regularly.
+# Each provider has:
+#   name           — short id used in routing selectors
+#   equiv_class    — providers with the same class are interchangeable
+#   api_key_env    — env var that holds the API key for this provider
+#   endpoint       — URL the proxy forwards to
+#   limits         — DEFAULT per-request limits for this provider; used when
+#                    a request's `model` field doesn't match any entry under
+#                    `models:` below. Omit if you want unknown models refused.
+#   models         — per-model overrides. If a request's `model` matches a key
+#                    here, that model's limits are used instead of the default.
+#                    This is what real free tiers do: different models on the
+#                    same key have different limits (e.g. Groq's whisper vs
+#                    llama-70b are completely different quotas).
 #
-# equiv_class groups interchangeable providers. The proxy can route
-# "class:chat-fast" across any provider in class 1.
-#
-# To use a provider: set the env var listed under `api_key_env` and
-# freeline will pick it up at startup.
+# When in doubt, put whatever the provider's docs show for your chosen model
+# under `models:` with its exact name. freeline won't bend numbers, it only
+# tracks what you tell it.
 
 providers:
 
   - name: groq
-    equiv_class: 1          # chat-fast
+    equiv_class: 1
     api_key_env: GROQ_API_KEY
     endpoint: https://api.groq.com/openai/v1/chat/completions
-    # Groq free: 30 req/min, 14400 req/day, 6000 tokens/min for llama-3.3-70b
-    # (varies by model; this is a conservative default)
+    # Fallback for any model not listed below (conservative default).
     limits:
       rpm: 30
-      rpd: 14400
+      rpd: 1000
       tpm: 6000
-    concurrent_cap: 0
+    models:
+      # Verify these at https://console.groq.com/docs/rate-limits for your account.
+      llama-3.3-70b-versatile:
+        rpm: 30
+        rpd: 1000
+        tpm: 12000
+      llama-3.1-8b-instant:
+        rpm: 30
+        rpd: 14400
+        tpm: 20000
+      openai/gpt-oss-20b:
+        rpm: 30
+        rpd: 1000
+        tpm: 20000
+      openai/gpt-oss-120b:
+        rpm: 30
+        rpd: 1000
+        tpm: 8000
 
   - name: gemini-free
-    equiv_class: 1          # chat-fast
+    equiv_class: 1
     api_key_env: GEMINI_API_KEY
     endpoint: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
-    # Gemini 2.0 Flash free tier (as of late 2026 — verify at ai.google.dev)
     limits:
-      rpm: 15
-      rpd: 1500
-      tpm: 1000000
-    concurrent_cap: 0
+      rpm: 10
+      rpd: 250
+      tpm: 250000
+    models:
+      # Verify at https://ai.google.dev/pricing — free tier limits change often.
+      gemini-2.0-flash:
+        rpm: 15
+        rpd: 1500
+        tpm: 1000000
+      gemini-2.5-flash:
+        rpm: 10
+        rpd: 250
+        tpm: 250000
+      gemini-2.5-pro:
+        rpm: 5
+        rpd: 100
+        tpm: 250000
 
   - name: openrouter-free
-    equiv_class: 1          # chat-fast
+    equiv_class: 1
     api_key_env: OPENROUTER_API_KEY
     endpoint: https://openrouter.ai/api/v1/chat/completions
-    # OpenRouter's free models: ~20 req/min, 200 req/day
     limits:
       rpm: 20
-      rpd: 200
-    concurrent_cap: 0
+      rpd: 50
 
   - name: huggingface-inference
-    equiv_class: 1          # chat-fast
+    equiv_class: 1
     api_key_env: HF_TOKEN
     endpoint: https://api-inference.huggingface.co/v1/chat/completions
     limits:
       rpm: 30
       rpd: 1000
     concurrent_cap: 2
-
-# To add a provider: copy a block, change the name, set the env var,
-# look up the real free-tier limits on the provider's pricing page.
