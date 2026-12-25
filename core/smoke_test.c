@@ -21,7 +21,11 @@
 #endif
 #include <assert.h>
 
-#define STATE_PATH "/tmp/freeline.state"
+#if defined(_WIN32)
+#  define STATE_PATH "freeline.state"
+#else
+#  define STATE_PATH "/tmp/freeline.state"
+#endif
 
 static void
 expect(int cond, const char *msg)

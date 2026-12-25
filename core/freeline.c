@@ -18,12 +18,18 @@
  *     and marks the key disabled for an exponential-backoff interval.
  */
 
-/* Feature-test macro must precede every system header, which includes the
+/* Feature-test macros must precede every system header, which includes the
  * transitive ones pulled in by freeline.h (stdint.h → features.h on glibc).
- * Defining it in platform.h is too late: by then features.h has already
+ * Defining them in platform.h is too late: by then the headers have already
  * committed to a default feature set that lacks clock_gettime/flock. */
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#  define _DARWIN_C_SOURCE
+#endif
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #  define _POSIX_C_SOURCE 200809L
+#endif
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#  define _DARWIN_C_SOURCE
 #endif
 
 #include "freeline.h"

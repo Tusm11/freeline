@@ -1,0 +1,19 @@
+# Files to include in the sdist beyond what setuptools finds on its own.
+# The C core lives in ../core and must ride with the sdist so wheel builds on
+# the install side can compile it.
+
+graft ../core
+prune ../core/build
+exclude ../core/*.o
+exclude ../core/*.obj
+exclude ../core/*.so
+exclude ../core/*.dll
+exclude ../core/*.dylib
+exclude ../core/*.lib
+exclude ../core/*.exp
+exclude ../core/smoke_test
+exclude ../core/smoke_test.exe
+
+include ../LICENSE
+include ../README.md
+include ../providers/registry.yaml
