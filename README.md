@@ -108,7 +108,7 @@ Set the OpenAI `model` field to control which provider freeline picks:
 
 1. `"model": "class:1"` - pick any provider in equivalence class 1 (chat-fast) that has budget. Falls over automatically.
 - `"model": "groq"` - pin to a specific provider.
-2. Omit → defaults to `class:1`.
+2. Omit -> defaults to `class:1`.
 
 The real model name goes to the upstream provider as-is; name your equivalence classes in `providers/registry.yaml` to match how you think about them.
 
