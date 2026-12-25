@@ -81,10 +81,14 @@ def _build_shared_lib() -> None:
             str(src),
             "-o", str(out),
         ]
-        # freeline has no undefined symbols — it's a self-contained C library,
-        # not a Python extension. macOS universal2 builds need -arch flags
-        # when the target env sets them; cibuildwheel passes CFLAGS/LDFLAGS
-        # through, so we respect them.
+        # macOS universal2 requires both arm64 and x86_64 binaries baked in.
+        # cibuildwheel exports ARCHFLAGS="-arch x86_64 -arch arm64" for this.
+        # Honor it; otherwise the wheel passes compile but fails the delocate
+        # audit with "Failed to find any binary with the required architecture".
+        archflags = os.environ.get("ARCHFLAGS", "").split()
+        if archflags:
+            cmd = cmd[:1] + archflags + cmd[1:]
+
         extra_cflags = os.environ.get("CFLAGS", "").split()
         extra_ldflags = os.environ.get("LDFLAGS", "").split()
         if extra_cflags:
