@@ -7,13 +7,13 @@ name = "freeline"
 version = "0.1.0"
 description = "Free-tier API quota gateway — never 429 on free tiers again"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["../LICENSE"]
 authors = [{ name = "Abhiram" }]
 keywords = ["rate-limit", "quota", "openai", "llm", "free-tier", "gateway"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",

@@ -81,9 +81,16 @@ def _build_shared_lib() -> None:
             str(src),
             "-o", str(out),
         ]
-        if sys.platform == "darwin":
-            cmd.insert(-1, "-undefined")
-            cmd.insert(-1, "dynamic_lookup")
+        # freeline has no undefined symbols — it's a self-contained C library,
+        # not a Python extension. macOS universal2 builds need -arch flags
+        # when the target env sets them; cibuildwheel passes CFLAGS/LDFLAGS
+        # through, so we respect them.
+        extra_cflags = os.environ.get("CFLAGS", "").split()
+        extra_ldflags = os.environ.get("LDFLAGS", "").split()
+        if extra_cflags:
+            cmd = cmd[:1] + extra_cflags + cmd[1:]
+        if extra_ldflags:
+            cmd = cmd[:-2] + extra_ldflags + cmd[-2:]
         print("building shared lib:", " ".join(cmd))
         subprocess.check_call(cmd)
 
