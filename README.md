@@ -2,7 +2,6 @@
 
 A quota gateway for free-tier APIs. Keeps your app under every provider's limit so you never hit a 429 HTTP error.
 
----
 
 ## Why a rate limiter for *free* APIs?
 
