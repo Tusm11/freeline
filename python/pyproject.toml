@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freeline"
+version = "0.1.0"
+description = "Free-tier API quota gateway — never 429 on free tiers again"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Abhiram" }]
+keywords = ["rate-limit", "quota", "openai", "llm", "free-tier", "gateway"]
+
+dependencies = [
+    "pyyaml>=6.0",
+    "rich>=13.0",
+]
+
+[project.scripts]
+freeline = "freeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["freeline*"]

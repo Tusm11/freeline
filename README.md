@@ -102,6 +102,25 @@ freeline tail                    # live table
 freeline status --json | jq      # machine-readable
 ```
 
+## Reading `freeline status`
+
+Each row in the status table is one API key under one provider. Here's what each column means:
+
+1. **provider** - the upstream service (`groq`, `gemini-free`, and so on).
+2. **key** - label for that service's API key. One provider can have several, each tracked separately.
+3. **class** - equivalence class for routing. Keys in the same class are interchangeable, so freeline can fall over to another one when a key runs out.
+4. **inflt** - requests currently in flight against this key (not yet replied to).
+5. **RPM** - requests remaining this minute. Shown as `tokens/cap`.
+6. **RPD** - requests remaining today. Resets at UTC midnight.
+7. **TPM** - tokens (not requests) remaining this minute. LLM providers count both.
+8. **MONTH** - tokens remaining this calendar month. Resets on UTC 1st. `-` if the provider doesn't have a monthly cap.
+9. **reqs** - lifetime count of requests freeline sent through this key.
+10. **429s** - lifetime count of upstream rate-limit rejections observed.
+
+RPM and TPM are rate windows, they refill continuously as time passes. RPD and MONTH are quota windows, they stay at their current value until the calendar flips, then snap back to cap.
+
+Cells go red when a window is 80% used or more. The whole row goes red when the key is in exponential-backoff after too many 429s from the upstream.
+
 ## Routing
 
 Set the OpenAI `model` field to control which provider freeline picks:
